@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,8 @@ import tn.esprit.autoloc.calcul.VehiculeOffre;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employee;
 import tn.esprit.autoloc.service.IAgenceService;
+import tn.esprit.autoloc.web.dto.AgenceDTO;
+import tn.esprit.autoloc.web.dto.AgenceMapper;
 
 import java.util.List;
 
@@ -21,22 +24,25 @@ import java.util.List;
 public class AgenceController {
 
     private final IAgenceService agenceService;
+    private final AgenceMapper agenceMapper; // Injection du Mapper
 
     @Operation(summary = "Lister les agences",
             description = "Retourne la liste complète des agences")
     @ApiResponse(responseCode = "200", description = "Liste retournée")
     @GetMapping
-    public List<Agence> findAll() {
-        return agenceService.findAll();
+    public List<AgenceDTO> findAll() {
+        // On récupère les entités, on les convertit en DTO
+        return agenceMapper.toDtoList(agenceService.findAll());
     }
 
     @Operation(summary = "Consulter une agence")
     @ApiResponse(responseCode = "200", description = "Agence trouvée")
     @ApiResponse(responseCode = "404", description = "Agence introuvable")
     @GetMapping("/{id}")
-    public Agence findById(
+    public AgenceDTO findById(
             @Parameter(description = "Identifiant de l'agence") @PathVariable Long id) {
-        return agenceService.findById(id);
+        Agence agence = agenceService.findById(id);
+        return agenceMapper.toDto(agence);
     }
 
     @Operation(summary = "Créer une agence",
@@ -45,8 +51,13 @@ public class AgenceController {
     @ApiResponse(responseCode = "400", description = "Données invalides ou identifiant fourni")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Agence create(@RequestBody Agence agence) {
-        return agenceService.create(agence);
+    public AgenceDTO create(@Valid @RequestBody AgenceDTO agenceDTO) {
+        // On convertit le DTO reçu en Entité
+        Agence agence = agenceMapper.fromDto(agenceDTO);
+        // On sauvegarde
+        Agence savedAgence = agenceService.create(agence);
+        // On renvoie le DTO
+        return agenceMapper.toDto(savedAgence);
     }
 
     @Operation(summary = "Modifier une agence")
@@ -54,10 +65,15 @@ public class AgenceController {
     @ApiResponse(responseCode = "404", description = "Agence introuvable")
     @ApiResponse(responseCode = "400", description = "Données invalides")
     @PutMapping("/{id}")
-    public Agence update(
+    public AgenceDTO update(
             @Parameter(description = "Identifiant de l'agence") @PathVariable Long id,
-            @RequestBody Agence agence) {
-        return agenceService.update(id, agence);
+            @Valid @RequestBody AgenceDTO agenceDTO) {
+        // On convertit le DTO en Entité
+        Agence agence = agenceMapper.fromDto(agenceDTO);
+        // On met à jour via le service
+        Agence updatedAgence = agenceService.update(id, agence);
+        // On renvoie le DTO mis à jour
+        return agenceMapper.toDto(updatedAgence);
     }
 
     @Operation(summary = "Supprimer une agence",
@@ -77,14 +93,16 @@ public class AgenceController {
             @PathVariable Long id,
             @RequestParam int nombreJours,
             @RequestParam VehiculeOffre offre) {
+        // Cette méthode renvoie du texte, pas besoin de DTO
         return agenceService.simuler(id, nombreJours, offre);
     }
 
     @Operation(summary = "Ajouter une liste d'employés à une agence")
     @PostMapping("/{id}/employes")
-    public Agence ajouterEmployes(
+    public AgenceDTO ajouterEmployes(
             @PathVariable Long id,
-            @RequestBody List<Employee> employes) {
-        return agenceService.ajouterEmployes(id, employes);
+            @Valid @RequestBody List<Employee> employes) {
+        Agence agence = agenceService.ajouterEmployes(id, employes);
+        return agenceMapper.toDto(agence);
     }
 }

@@ -2,6 +2,7 @@ package tn.esprit.autoloc.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException; // IMPORT AJOUTÉ
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,6 +32,31 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    // --- LA MÉTHODE MANQUANTE POUR LA VALIDATION (Étape 17) ---
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidationException(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
+
+        StringBuilder details = new StringBuilder();
+        ex.getBindingResult().getFieldErrors().forEach(error -> {
+            details.append(error.getField())
+                    .append(" : ")
+                    .append(error.getDefaultMessage())
+                    .append(" ; ");
+        });
+
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(ZONE),
+                HttpStatus.BAD_REQUEST.value(),
+                "Bad Request - Validation",
+                details.toString(),
+                request.getRequestURI()
+        );
+
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(Exception.class)
@@ -114,4 +140,3 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 }
-

@@ -1,19 +1,17 @@
 package tn.esprit.autoloc.io;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired; // IMPORT AJOUTÉ
+//import org.springframework.stereotype.Autowired;
 
 @Slf4j
-@Component // L'annotation demandée par l'atelier
+
 public class ConsoleRapportDecorator implements IRapport {
 
-    private IRapport rapport;
+    private final IRapport rapport; // Ajout de 'final' (bonne pratique)
 
-    // Constructeur vide pour Spring
-    public ConsoleRapportDecorator() {
-    }
-
-    // Constructeur pour envelopper un rapport
+    // On garde uniquement ce constructeur avec @Autowired
+    @Autowired
     public ConsoleRapportDecorator(IRapport rapport) {
         this.rapport = rapport;
     }
@@ -25,12 +23,10 @@ public class ConsoleRapportDecorator implements IRapport {
         }
         String contenu = rapport.genererRapport();
 
-        // Ajout de la fonctionnalité (affichage console)
         log.info("=== AFFICHAGE CONSOLE DU RAPPORT ===");
         log.info("{}", contenu);
         log.info("====================================");
 
-        // On retourne le contenu original pour que Postman l'affiche aussi
         return contenu;
     }
 }

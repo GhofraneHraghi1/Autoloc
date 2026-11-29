@@ -2,11 +2,13 @@ package tn.esprit.autoloc.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Employee;
 import tn.esprit.autoloc.service.IEmployeService;
+import tn.esprit.autoloc.web.dto.EmployeeDTO;
+import tn.esprit.autoloc.web.dto.EmployeeMapper;
 
 import java.util.List;
 
@@ -17,30 +19,31 @@ import java.util.List;
 public class EmployeController {
 
     private final IEmployeService employeService;
+    private final EmployeeMapper employeeMapper;
 
     @Operation(summary = "Lister les employés")
     @GetMapping
-    public List<Employee> findAll() {
-        return employeService.findAll();
+    public List<EmployeeDTO> findAll() {
+        return employeeMapper.toDtoList(employeService.findAll());
     }
 
     @Operation(summary = "Consulter un employé")
     @GetMapping("/{id}")
-    public Employee findById(@PathVariable Long id) {
-        return employeService.findById(id);
+    public EmployeeDTO findById(@PathVariable Long id) {
+        return employeeMapper.toDto(employeService.findById(id));
     }
 
     @Operation(summary = "Créer un employé")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Employee create(@RequestBody Employee employe) {
-        return employeService.create(employe);
+    public EmployeeDTO create(@Valid @RequestBody EmployeeDTO employeeDTO) {
+        return employeeMapper.toDto(employeService.create(employeeMapper.fromDto(employeeDTO)));
     }
 
     @Operation(summary = "Modifier un employé")
     @PutMapping("/{id}")
-    public Employee update(@PathVariable Long id, @RequestBody Employee employe) {
-        return employeService.update(id, employe);
+    public EmployeeDTO update(@PathVariable Long id, @Valid @RequestBody EmployeeDTO employeeDTO) {
+        return employeeMapper.toDto(employeService.update(id, employeeMapper.fromDto(employeeDTO)));
     }
 
     @Operation(summary = "Supprimer un employé")
