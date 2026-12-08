@@ -14,6 +14,7 @@ import tn.esprit.autoloc.domain.Employee;
 import tn.esprit.autoloc.service.IAgenceService;
 import tn.esprit.autoloc.web.dto.AgenceDTO;
 import tn.esprit.autoloc.web.dto.AgenceMapper;
+import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 
 import java.util.List;
 
@@ -104,5 +105,25 @@ public class AgenceController {
             @Valid @RequestBody List<Employee> employes) {
         Agence agence = agenceService.ajouterEmployes(id, employes);
         return agenceMapper.toDto(agence);
+    }
+
+    @Operation(summary = "Rechercher une agence par nom exact")
+    @GetMapping("/search")
+    public AgenceDTO findByNom(@RequestParam String nom) {
+        Agence agence = agenceService.findByNom(nom);
+        return agenceMapper.toDto(agence);
+    }
+
+    @Operation(summary = "Rechercher des agences par une partie de l'adresse")
+    @GetMapping("/search/adresse")
+    public List<AgenceDTO> findByAdresse(@RequestParam String motCle) {
+        List<Agence> agences = agenceService.findByAdresseContaining(motCle);
+        return agenceMapper.toDtoList(agences);
+    }
+
+    @Operation(summary = "Lister les agences avec leur nombre de véhicules")
+    @GetMapping("/stats/vehicules")
+    public List<AgenceVehiculeCountDTO> getAgencesWithVehiculeCount() {
+        return agenceService.findAgencesWithVehiculeCount();
     }
 }

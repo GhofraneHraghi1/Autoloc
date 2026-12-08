@@ -8,6 +8,8 @@ import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employee; // Import à ajouter
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
+
 import java.util.Collections;
 
 import java.util.List;
@@ -85,5 +87,21 @@ public class BasicAgenceServiceImpl implements IAgenceService {
     public Agence ajouterEmployes(Long idAgence, List<Employee> employes) {
         // Pour la version basique, on ne fait rien ou on lance une exception
         throw new UnsupportedOperationException("La méthode ajouterEmployes n'est pas implémentée dans la version basique.");
+    }
+
+    @Override
+    public Agence findByNom(String nom) {
+        // Pour la version basique, on peut lancer une exception ou retourner null
+        throw new UnsupportedOperationException("La méthode findByNom n'est pas implémentée dans la version basique.");
+    }
+
+    @Override
+    public List<Agence> findByAdresseContaining(String motCle) {
+        throw new UnsupportedOperationException("La méthode findByAdresseContaining n'est pas implémentée dans la version basique.");
+    }
+
+    @Override
+    public List<AgenceVehiculeCountDTO> findAgencesWithVehiculeCount() {
+        throw new UnsupportedOperationException("La méthode findAgencesWithVehiculeCount n'est pas implémentée dans la version basique.");
     }
 }

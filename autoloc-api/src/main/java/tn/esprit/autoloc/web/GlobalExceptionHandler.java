@@ -2,10 +2,11 @@ package tn.esprit.autoloc.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException; // IMPORT AJOUTÉ
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import jakarta.servlet.http.HttpServletRequest;
+import tn.esprit.autoloc.exception.MultipleResultsException; // IMPORT AJOUTÉ
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -32,6 +33,23 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    // --- NOUVELLE MÉTHODE POUR L'EXCEPTION MULTIPLE (Étape 2) ---
+    @ExceptionHandler(MultipleResultsException.class)
+    public ResponseEntity<ErrorResponse> handleMultipleResults(
+            MultipleResultsException ex,
+            HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(ZONE),
+                HttpStatus.CONFLICT.value(), // 409 Conflict
+                "Conflict",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return new ResponseEntity<>(error, HttpStatus.CONFLICT);
     }
 
     // --- LA MÉTHODE MANQUANTE POUR LA VALIDATION (Étape 17) ---

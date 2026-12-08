@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.service.IContratService;
 import tn.esprit.autoloc.web.dto.ContratDTO;
 import tn.esprit.autoloc.web.dto.ContratMapper;
@@ -51,5 +52,12 @@ public class ContratController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteById(@PathVariable Long id) {
         contratService.deleteById(id);
+    }
+
+    @Operation(summary = "Lister les contrats signés dans l'année en cours")
+    @GetMapping("/search/annee-en-cours")
+    public List<ContratDTO> findContratsAnneeEnCours() {
+        List<Contrat> contrats = contratService.findContratsAnneeEnCours();
+        return contratMapper.toDtoList(contrats);
     }
 }
