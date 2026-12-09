@@ -1,5 +1,7 @@
 package tn.esprit.autoloc.service;
 
+import org.springframework.scheduling.annotation.Scheduled;
+import java.time.ZoneId;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
@@ -10,32 +12,30 @@ import tn.esprit.autoloc.domain.Employee;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.exception.MultipleResultsException;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.io.IRapport;
-import tn.esprit.autoloc.io.RapportFactory; // IMPORT AJOUTÉ
+import tn.esprit.autoloc.io.IAgenceReporter; // IMPORT MIS À JOUR
+import tn.esprit.autoloc.io.AgenceReporterFactory; // IMPORT MIS À JOUR
+import tn.esprit.autoloc.io.ReportBehavior;
+import tn.esprit.autoloc.io.ReportType;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Primary
 @Service
 public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implements IAgenceService {
 
-    // 1. Déclaration des dépendances
     private final IVehiculeService vehiculeService;
-    private final RapportFactory rapportFactory; // LA VARIABLE AJOUTÉE ICI
     private final IEmployeService employeeService;
     private final IAgenceRepository agenceRepository;
 
-    // 2. Modification du constructeur pour injecter les deux services
     public AgenceServiceImpl(IAgenceRepository agenceRepository,
                              IVehiculeService vehiculeService,
-                             RapportFactory rapportFactory,
-                             IEmployeService employeeService) { // Ajout ici
+                             IEmployeService employeeService) {
         super(agenceRepository);
         this.vehiculeService = vehiculeService;
-        this.rapportFactory = rapportFactory;
-        this.employeeService = employeeService; // Initialisation
+        this.employeeService = employeeService;
         this.agenceRepository = agenceRepository;
     }
 
@@ -70,16 +70,21 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
         return agence.getVehicules() != null && !agence.getVehicules().isEmpty();
     }
 
+    // --- MÉTHODE SIMULER MISE À JOUR POUR UTILISER LE NOUVEAU REPORTER ---
     @Override
     public String simuler(Long idAgence, int nombreJours, VehiculeOffre offre) {
         Agence agence = this.findById(idAgence);
 
-        StringBuilder contenu = new StringBuilder();
-        contenu.append("=== RAPPORT AGENCE ===\n");
-        contenu.append("ID : ").append(agence.getIdAgence()).append("\n");
-        contenu.append("Nom : ").append(agence.getNom()).append("\n");
-        contenu.append("Téléphone : ").append(agence.getTelephone()).append("\n");
-        contenu.append("----------------------\n");
+        // Utilisation de la nouvelle Factory
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+
+        StringBuilder header = new StringBuilder();
+        header.append("=== RAPPORT AGENCE ===\n");
+        header.append("ID : ").append(agence.getIdAgence()).append("\n");
+        header.append("Nom : ").append(agence.getNom()).append("\n");
+        header.append("Téléphone : ").append(agence.getTelephone()).append("\n");
+        header.append("----------------------\n");
+        reporter.putHeader(header.toString());
 
         double total = 0;
         if (agence.getVehicules() != null && !agence.getVehicules().isEmpty()) {
@@ -87,39 +92,27 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
                 total += vehiculeService.calculTarif(v.getIdVehicule(), nombreJours, offre);
             }
         } else {
-            contenu.append("Aucun véhicule dans cette agence.\n");
+            reporter.putTarif("Aucun véhicule dans cette agence.\n");
         }
 
-        contenu.append("Total des tarifs pour ").append(nombreJours).append(" jours (Offre: ").append(offre).append(") : ").append(total).append(" DT\n");
+        reporter.putTarif("Total des tarifs pour " + nombreJours + " jours (Offre: " + offre + ") : " + total + " DT\n");
 
-        // Utilisation de la Factory
-        IRapport rapport = rapportFactory.creerRapport(contenu.toString());
-
-        return rapport.genererRapport();
+        return reporter.getString();
     }
 
     @Override
-    @Transactional // L'annotation magique pour garantir l'atomicité !
+    @Transactional
     public Agence ajouterEmployes(Long idAgence, List<Employee> employes) {
-        // 1. Récupérer (et mettre à jour) l'agence
         Agence agence = this.findById(idAgence);
 
-        // 2. Utiliser le service des employés pour insérer les employés
         for (Employee e : employes) {
-            // On utilise la méthode de symétrisation de l'entité Agence
             agence.addEmploye(e);
-
-            // On demande au service Employé de sauvegarder (qui fera un INSERT)
             employeeService.create(e);
         }
 
-        // 3. Mettre à jour le champ effectif avec la taille de la liste
         agence.setEffectif(agence.getEmployes().size());
-
-        // On sauvegarde l'agence mise à jour
         return this.update(idAgence, agence);
     }
-
 
     @Override
     public Agence findByNom(String nom) {
@@ -134,6 +127,7 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
 
         return agences.get(0);
     }
+
     @Override
     public List<Agence> findByAdresseContaining(String motCle) {
         return agenceRepository.findByAdresseContaining(motCle);
@@ -142,5 +136,40 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
     @Override
     public List<AgenceVehiculeCountDTO> findAgencesWithVehiculeCount() {
         return agenceRepository.findAgencesWithVehiculeCount();
+    }
+
+    @Override
+    @Scheduled(fixedRate= 15000)
+    @ReportBehavior(type = ReportType.LOGGER)
+    public void checkEffectif() {
+        // 1. Récupérer les statistiques de toutes les agences
+        List<AgenceVehiculeCountDTO> stats = agenceRepository.findAgencesWithVehiculeCount();
+
+        // 2. Créer le reporter (qui va logger car on a mis @ReportBehavior(type = LOGGER))
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+
+        reporter.putHeader("=== CONTROLE D'EFFECTIF ===");
+        reporter.putHeader("Date : " + LocalDateTime.now(ZoneId.of("Africa/Tunis")));
+        reporter.putHeader("--------------------------");
+
+        // 3. Parcourir les stats et comparer
+        boolean incoherenceTrouvee = false;
+        for (AgenceVehiculeCountDTO stat : stats) {
+            if (stat.getEffectif() == null || stat.getEffectif().longValue() != stat.getNbEmployes()) {
+                // On considère qu'il y a une incohérence si effectif est null
+                // OU si effectif ne correspond pas au nombre réel
+                reporter.putEffectif("INCOHERENCE : L'agence '" + stat.getNomAgence() +
+                        "' a un effectif déclaré de " +
+                        (stat.getEffectif() == null ? "null" : stat.getEffectif()) +
+                        " mais contient " + stat.getNbEmployes() + " employés.");
+                incoherenceTrouvee = true;
+            }
+        }
+
+        if (!incoherenceTrouvee) {
+            reporter.putEffectif("Aucune incohérence détectée.");
+        }
+
+        reporter.putEffectif("--- Fin du contrôle ---");
     }
 }

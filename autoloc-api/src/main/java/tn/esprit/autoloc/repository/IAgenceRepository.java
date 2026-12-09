@@ -15,8 +15,12 @@ public interface IAgenceRepository extends JpaRepository<Agence, Long> {
     // JPA Keywords : génère "WHERE adresse LIKE %?%"
     List<Agence> findByAdresseContaining(String motCle);
 
-    @Query("SELECT new tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO(a.nom, COUNT(v)) " +
-            "FROM Agence a LEFT JOIN a.vehicules v " +
-            "GROUP BY a.idAgence, a.nom")
+    // REQUÊTE JPQL MISE À JOUR (Étape 9)
+    @Query("SELECT new tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO(" +
+            "a.nom, COUNT(DISTINCT v), a.effectif, COUNT(DISTINCT e)) " +
+            "FROM Agence a " +
+            "LEFT JOIN a.vehicules v " +
+            "LEFT JOIN a.employes e " +
+            "GROUP BY a.idAgence, a.nom, a.effectif")
     List<AgenceVehiculeCountDTO> findAgencesWithVehiculeCount();
 }

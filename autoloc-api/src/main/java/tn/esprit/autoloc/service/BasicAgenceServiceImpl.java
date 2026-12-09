@@ -104,4 +104,9 @@ public class BasicAgenceServiceImpl implements IAgenceService {
     public List<AgenceVehiculeCountDTO> findAgencesWithVehiculeCount() {
         throw new UnsupportedOperationException("La méthode findAgencesWithVehiculeCount n'est pas implémentée dans la version basique.");
     }
+
+    @Override
+    public void checkEffectif() {
+        throw new UnsupportedOperationException("La méthode checkEffectif n'est pas implémentée dans la version basique.");
+    }
 }
