@@ -1,7 +1,6 @@
 package tn.esprit.autoloc.service;
 
 import org.springframework.scheduling.annotation.Scheduled;
-import java.time.ZoneId;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
@@ -19,7 +18,6 @@ import tn.esprit.autoloc.io.ReportType;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.web.dto.AgenceVehiculeCountDTO;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Primary
@@ -148,9 +146,8 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
         // 2. Créer le reporter (qui va logger car on a mis @ReportBehavior(type = LOGGER))
         IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
 
-        reporter.putHeader("=== CONTROLE D'EFFECTIF ===");
-        reporter.putHeader("Date : " + LocalDateTime.now(ZoneId.of("Africa/Tunis")));
-        reporter.putHeader("--------------------------");
+        reporter.putHeader("Vérification de l'effectif en cours...");
+
 
         // 3. Parcourir les stats et comparer
         boolean incoherenceTrouvee = false;
@@ -170,6 +167,5 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
             reporter.putEffectif("Aucune incohérence détectée.");
         }
 
-        reporter.putEffectif("--- Fin du contrôle ---");
     }
 }
